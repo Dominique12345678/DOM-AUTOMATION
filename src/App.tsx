@@ -78,7 +78,11 @@ export default function App() {
       });
 
       if (!res.ok) {
-        throw new Error("Erreur de communication avec le serveur.");
+        const text = await res.text().catch(() => "");
+        if (res.status === 404 || text.includes("NOT_FOUND") || text.includes("404")) {
+          throw new Error("SERVER_NOT_FOUND");
+        }
+        throw new Error(text || "Erreur de communication avec le serveur.");
       }
 
       const data = await res.json();
@@ -88,12 +92,18 @@ export default function App() {
         timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
       };
       setChatMessages(prev => [...prev, modelMsg]);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      // Failover response in case of any issues with API keys or connection
+      
+      let errorText = "Je rencontre actuellement une petite latence réseau. Pour avancer sur votre projet de chatbot ou de robotisation de processus, vous pouvez également me joindre directement par WhatsApp au **+228 91 69 69 23** ou m'envoyer un mail à **domautomation7@gmail.com** pour que nous planifiions un appel de diagnostic gratuit !";
+      
+      if (err.message === "SERVER_NOT_FOUND" || (err.message && err.message.includes("NOT_FOUND"))) {
+        errorText = "Bonjour ! Je suis **DomBot** 🤖.\n\nJe détecte un problème de configuration d'hébergement : l'API `/api/chat` n'est pas trouvée (**Erreur 404 NOT_FOUND**). Cela signifie que votre plateforme d'hébergement (comme Vercel, Netlify ou GitHub Pages) est configurée en mode site purement statique et n'exécute pas le serveur Node backend `server.ts`.\n\n🛠️ **Comment résoudre cela en 1 minute ?**\nNous venons de créer les fonctions serverless compatibles Vercel dans le dossier `/api` de votre projet ! Pour les activer :\n1. **Poussez ces modifications sur votre GitHub** (les fichiers `/api/chat.ts` et `/api/submit-audit.ts` ont été créés et validés par nos soins).\n2. **Vercel déploiera automatiquement** ces fonctions serverless et votre chatbot fonctionnera instantanément !\n\n📞 En attendant, n'hésitez pas à nous contacter directement sur WhatsApp au **+228 91 69 69 23** ou par email à **domautomation7@gmail.com** pour lancer votre diagnostic gratuit !";
+      }
+
       const failoverMsg: ChatMessage = {
         role: "model",
-        content: "Je rencontre actuellement une petite latence réseau. Pour avancer sur votre projet de chatbot ou de robotisation de processus, vous pouvez également me joindre directement par WhatsApp au **+228 91 69 69 23** ou m'envoyer un mail à **domautomation7@gmail.com** pour que nous planifiions un appel de diagnostic gratuit !",
+        content: errorText,
         timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
       };
       setChatMessages(prev => [...prev, failoverMsg]);
@@ -122,6 +132,9 @@ export default function App() {
         result = await res.json();
       } else {
         const text = await res.text();
+        if (res.status === 404 || text.includes("NOT_FOUND") || text.includes("404")) {
+          throw new Error("SERVER_NOT_FOUND");
+        }
         throw new Error(text || `Erreur serveur (${res.status})`);
       }
 
@@ -134,7 +147,11 @@ export default function App() {
       setFormSubmitted(true);
     } catch (err: any) {
       console.error("Erreur lors de la soumission de l'audit:", err);
-      setFormError(err.message || "Erreur de connexion. Veuillez réessayer.");
+      if (err.message === "SERVER_NOT_FOUND" || (err.message && err.message.includes("NOT_FOUND"))) {
+        setFormError("SERVER_NOT_FOUND");
+      } else {
+        setFormError(err.message || "Erreur de connexion. Veuillez réessayer.");
+      }
     } finally {
       setFormLoading(false);
     }
@@ -802,17 +819,65 @@ export default function App() {
                     </div>
 
                     {formError && (
-                      <motion.div 
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        className="p-4 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs rounded-xl flex flex-col gap-1 font-mono"
-                      >
-                        <span className="font-bold">⚠️ ÉCHEC DE TRANSMISSION GMAIL SMTP:</span>
-                        <p>{formError}</p>
-                        <span className="text-[10px] text-rose-400/70 mt-1">
-                          💡 Conseil : Vérifiez que l'adresse Gmail et le mot de passe d'application généré dans votre fichier .env sont bien corrects et sans quotes.
-                        </span>
-                      </motion.div>
+                      formError === "SERVER_NOT_FOUND" ? (
+                        <motion.div 
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          className="p-5 bg-amber-500/10 border border-amber-500/30 text-slate-300 text-xs rounded-2xl flex flex-col gap-3"
+                        >
+                          <span className="font-bold text-amber-400 block text-sm">⚠️ SERVICE BACKEND NON TROUVÉ (Erreur 404 NOT_FOUND)</span>
+                          <p className="leading-relaxed text-[11px] text-slate-400">
+                            Votre site est actuellement hébergé en mode statique (ex: Vercel, Netlify) et ne fait pas tourner notre serveur backend Node.js. 
+                          </p>
+                          <div className="p-3 bg-slate-950/80 rounded-xl font-mono text-[10px] text-amber-500/80 border border-amber-500/10 space-y-1">
+                            <span className="font-bold block text-white">🛠️ RÉSOLUTION VERCEL SERVERLESS :</span>
+                            <p>1. Poussez ce code sur votre dépôt GitHub.</p>
+                            <p>2. Vercel détectera automatiquement le nouveau dossier <code className="text-white">/api</code> que nous venons de créer pour vous !</p>
+                            <p>3. Vos formulaires et votre chatbot fonctionneront instantanément en production.</p>
+                          </div>
+                          <p className="font-bold text-white text-[12px] mt-1">
+                            Envoyez directement votre demande d'audit en un clic :
+                          </p>
+                          
+                          <div className="flex flex-col sm:flex-row gap-3">
+                            <a
+                              href={`https://wa.me/22891696923?text=${encodeURIComponent(
+                                `Bonjour DOM AUTOMATION, je viens de remplir un formulaire d'audit :\n\n- Société : ${formData.company}\n- Email : ${formData.email}\n- Téléphone : ${formData.phone || "Non spécifié"}\n- Service : ${formData.focusedTopic}\n- Détails : ${formData.additionalDetails || "Aucun"}`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex-1 py-3 px-4 bg-emerald-500 text-slate-950 font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-emerald-600 transition-all text-center text-xs select-none shadow-md shadow-emerald-500/10 hover:shadow-emerald-500/20"
+                            >
+                              <Phone className="h-3.5 w-3.5 animate-bounce" />
+                              <span>WhatsApp (Instant)</span>
+                            </a>
+                            
+                            <a
+                              href={`mailto:domautomation7@gmail.com?subject=${encodeURIComponent(
+                                `Audit DOM AUTOMATION - ${formData.company}`
+                              )}&body=${encodeURIComponent(
+                                `Bonjour DOM AUTOMATION,\n\nVoici ma demande d'audit de processus :\n\n- Entreprise : ${formData.company}\n- Email : ${formData.email}\n- Téléphone : ${formData.phone || "Non spécifié"}\n- Service requis : ${formData.focusedTopic}\n\nTâches à automatiser :\n${formData.additionalDetails || "Aucune description"}\n\nMerci.`
+                              )}`}
+                              className="flex-1 py-3 px-4 bg-cyan-500 text-slate-950 font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-cyan-600 transition-all text-center text-xs select-none shadow-md shadow-cyan-500/10 hover:shadow-cyan-500/20"
+                            >
+                              <Mail className="h-3.5 w-3.5" />
+                              <span>Envoyer par Email</span>
+                            </a>
+                          </div>
+                        </motion.div>
+                      ) : (
+                        <motion.div 
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          className="p-4 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs rounded-xl flex flex-col gap-1 font-mono"
+                        >
+                          <span className="font-bold">⚠️ ÉCHEC DE TRANSMISSION GMAIL SMTP:</span>
+                          <p>{formError}</p>
+                          <span className="text-[10px] text-rose-400/70 mt-1">
+                            💡 Conseil : Vérifiez que l'adresse Gmail et le mot de passe d'application généré dans votre fichier .env sont bien corrects et sans quotes.
+                          </span>
+                        </motion.div>
+                      )
                     )}
 
                     <button

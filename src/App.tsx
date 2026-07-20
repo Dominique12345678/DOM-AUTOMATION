@@ -37,6 +37,7 @@ export default function App() {
     additionalDetails: ""
   });
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [submitMethod, setSubmitMethod] = useState<string>("gmail_smtp");
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -129,6 +130,7 @@ export default function App() {
       }
 
       console.log("Transmission réussie avec la méthode:", result.method);
+      setSubmitMethod(result.method || "gmail_smtp");
       setFormSubmitted(true);
     } catch (err: any) {
       console.error("Erreur lors de la soumission de l'audit:", err);
@@ -857,15 +859,54 @@ export default function App() {
                       Merci pour votre confiance, <strong className="text-white">{formData.company}</strong> ! Notre système d'automatisation a traité votre demande pour le service <strong className="text-cyan-400 uppercase">{formData.focusedTopic}</strong>.
                     </p>
 
-                    <div className="mt-8 p-5 bg-slate-950/80 border border-white/5 rounded-2xl text-xs font-mono text-slate-400 text-left max-w-md space-y-2">
-                      <span className="font-bold text-[#00FFF0] block mb-1">=== RAPPORT DE ROUTAGE IA & GMAIL ===</span>
-                      <p>• <span className="text-slate-500">Statut :</span> Transmis au serveur avec succès</p>
-                      <p>• <span className="text-slate-500">Destination :</span> <span className="text-[#00FFF0]">domautomation7@gmail.com</span> et <span className="text-indigo-400">kotoyaodominique@gmail.com</span></p>
-                      <p>• <span className="text-slate-500">Ticket de suivi :</span> <span className="text-emerald-400 font-bold">DOM_FLOW_${(Math.random() * 1000).toFixed(0)}</span></p>
-                      <div className="mt-3 pt-3 border-t border-white/5 text-[10px] text-slate-500 leading-relaxed">
-                        💡 <strong>Config GMAIL active :</strong> Les requêtes de votre site web sont directement relayées dans votre boîte de réception Gmail.
+                    {/* If SMTP was blocked/reused fallback, show CTA buttons */}
+                    {(submitMethod === "failover_simulation" || submitMethod === "preview_simulation") ? (
+                      <div className="mt-6 p-5 bg-yellow-500/10 border border-yellow-500/20 rounded-2xl text-xs text-slate-300 text-left max-w-md space-y-3">
+                        <span className="font-bold text-yellow-400 block mb-1">💡 ACTION COMPLÉMENTAIRE RECOMMANDÉE</span>
+                        <p className="leading-relaxed text-[11px] text-slate-400">
+                          L'envoi automatique direct par email SMTP est actuellement indisponible (par exemple, si vos secrets GMAIL ne sont pas configurés ou si l'hébergeur bloque les ports e-mail de sortie). 
+                        </p>
+                        <p className="font-bold text-white text-[12px]">
+                          Veuillez transmettre votre demande d'audit en un clic via l'une de ces méthodes instantanées :
+                        </p>
+                        
+                        <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                          <a
+                            href={`https://wa.me/22891696923?text=${encodeURIComponent(
+                              `Bonjour DOM AUTOMATION, je viens de remplir un formulaire d'audit :\n\n- Société : ${formData.company}\n- Email : ${formData.email}\n- Téléphone : ${formData.phone || "Non spécifié"}\n- Service : ${formData.focusedTopic}\n- Détails : ${formData.additionalDetails || "Aucun"}`
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-1 py-3 px-4 bg-emerald-500 text-slate-950 font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-emerald-600 transition-all text-center text-xs select-none shadow-md shadow-emerald-500/10 hover:shadow-emerald-500/20"
+                          >
+                            <Phone className="h-3.5 w-3.5" />
+                            <span>WhatsApp (Recommandé)</span>
+                          </a>
+                          
+                          <a
+                            href={`mailto:domautomation7@gmail.com?subject=${encodeURIComponent(
+                              `Audit DOM AUTOMATION - ${formData.company}`
+                            )}&body=${encodeURIComponent(
+                              `Bonjour DOM AUTOMATION,\n\nVoici ma demande d'audit de processus :\n\n- Entreprise : ${formData.company}\n- Email : ${formData.email}\n- Téléphone : ${formData.phone || "Non spécifié"}\n- Service requis : ${formData.focusedTopic}\n\nTâches à automatiser :\n${formData.additionalDetails || "Aucune description"}\n\nMerci.`
+                            )}`}
+                            className="flex-1 py-3 px-4 bg-cyan-500 text-slate-950 font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-cyan-600 transition-all text-center text-xs select-none shadow-md shadow-cyan-500/10 hover:shadow-cyan-500/20"
+                          >
+                            <Mail className="h-3.5 w-3.5" />
+                            <span>Envoyer par Email</span>
+                          </a>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="mt-8 p-5 bg-slate-950/80 border border-white/5 rounded-2xl text-xs font-mono text-slate-400 text-left max-w-md space-y-2">
+                        <span className="font-bold text-[#00FFF0] block mb-1">=== RAPPORT DE ROUTAGE IA & GMAIL ===</span>
+                        <p>• <span className="text-slate-500">Statut :</span> Transmis au serveur avec succès</p>
+                        <p>• <span className="text-slate-500">Destination :</span> <span className="text-[#00FFF0]">domautomation7@gmail.com</span> et <span className="text-indigo-400">kotoyaodominique@gmail.com</span></p>
+                        <p>• <span className="text-slate-500">Ticket de suivi :</span> <span className="text-emerald-400 font-bold">DOM_FLOW_${(Math.random() * 1000).toFixed(0)}</span></p>
+                        <div className="mt-3 pt-3 border-t border-white/5 text-[10px] text-slate-500 leading-relaxed">
+                          💡 <strong>Config GMAIL active :</strong> Les requêtes de votre site web sont directement relayées dans votre boîte de réception Gmail.
+                        </div>
+                      </div>
+                    )}
 
                     <button
                       onClick={() => setFormSubmitted(false)}

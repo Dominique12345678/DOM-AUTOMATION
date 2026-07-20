@@ -86,13 +86,22 @@ General Response Guidelines:
 - Never make up fake stats, give realistic and enthusiastic information.
 `;
 
-    // Map history to the format required by `@google/genai` chats
-    // The history parameter is an array of content objects:
-    // [ { role: 'user', parts: [{ text: '...' }] }, { role: 'model', parts: [{ text: '...' }] } ]
-    const chatHistory = (history || []).map((h: any) => ({
-      role: h.role === "user" ? "user" : "model",
-      parts: [{ text: h.content || "" }]
-    }));
+    // Map and filter history to ensure it complies with Gemini's rules:
+    // 1. It must start with a 'user' turn.
+    // 2. It must alternate between 'user' and 'model' turns.
+    const chatHistory: any[] = [];
+    let expectedRole = "user";
+
+    for (const h of (history || [])) {
+      const normalizedRole = h.role === "user" ? "user" : "model";
+      if (normalizedRole === expectedRole) {
+        chatHistory.push({
+          role: normalizedRole,
+          parts: [{ text: h.content || "" }]
+        });
+        expectedRole = expectedRole === "user" ? "model" : "user";
+      }
+    }
 
     // Start a chat with instructions and history using standard Gemini 3.5 Flash
     const chat = ai.chats.create({

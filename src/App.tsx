@@ -9,6 +9,11 @@ import {
 import Header from "./components/Header";
 import ServicesSection from "./components/ServicesSection";
 import WorkflowSimulator from "./components/WorkflowSimulator";
+import Timeline from "./components/Timeline";
+import CaseStudies from "./components/CaseStudies";
+import FaqSection from "./components/FaqSection";
+import ParticleBackground from "./components/ParticleBackground";
+import AiNetwork from "./components/AiNetwork";
 import { ChatMessage, ProjectAuditForm } from "./types";
 // @ts-ignore
 import defaultLogo from "./assets/images/dom_automation_logo_1779783143322.png";
@@ -158,7 +163,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0B10] text-slate-200 font-sans antialiased overflow-x-hidden">
+    <div className="min-h-screen bg-[#0A0B10] text-slate-200 font-sans antialiased overflow-x-hidden relative">
+      
+      {/* Particle Background */}
+      <ParticleBackground />
       
       {/* Dynamic Blurred Circles from "Sleek Interface" Theme */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-900/10 blur-[130px] rounded-full pointer-events-none" />
@@ -240,7 +248,11 @@ export default function App() {
             transition={{ duration: 0.8, ease: "easeOut", delay: 0.3 }}
             className="lg:col-span-5 flex justify-center lg:justify-end z-10 w-full"
           >
-            <div className="w-full max-w-md bg-gradient-to-br from-[#131520] to-[#0D0E14] rounded-[40px] border border-white/10 p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <div className="w-full max-w-md bg-gradient-to-br from-[#131520] to-[#0D0E14] rounded-[40px] border border-white/10 p-6 sm:p-8 shadow-2xl relative overflow-hidden group">
+              {/* Interactive Neural Network Background */}
+              <div className="absolute inset-0 opacity-40 group-hover:opacity-60 transition-opacity duration-500 pointer-events-none">
+                <AiNetwork />
+              </div>
               <div className="flex justify-between items-center mb-8">
                 <div className="flex flex-col">
                   <span className="text-xs text-slate-400 font-mono">Flux en Temps Réel</span>
@@ -335,6 +347,9 @@ export default function App() {
 
       {/* Services Grid Section (Process, Chatbots, Integration, Audits) */}
       <ServicesSection />
+
+      {/* Premium Client Case Studies */}
+      <CaseStudies />
 
       {/* Eco-system Autonomizations & Tool Integrations Map */}
       <section id="solutions" className="py-20 bg-slate-950 relative overflow-hidden border-b border-white/5">
@@ -511,6 +526,11 @@ export default function App() {
         </div>
       </section>
 
+      {/* Interactive Drag & Drop Workflow Simulator Section */}
+      <div id="simulator">
+        <WorkflowSimulator />
+      </div>
+
       {/* Real-time Interactive Sandbox Console / Chatbot Trial (Client sandbox) */}
       <section id="chat-assistant" className="py-20 bg-slate-900/40 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -666,6 +686,9 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      {/* Premium Methodology 5-step timeline */}
+      <Timeline />
 
       {/* Professional Devis Section & Booking Hub */}
       <section id="devis" className="py-20 bg-[#0A0B10] relative overflow-hidden border-t border-slate-900/80">
@@ -987,6 +1010,9 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      {/* Premium FAQ accordion section */}
+      <FaqSection />
 
       {/* Footer matching exactly the "Sleek Interface" look & feel */}
       <footer className="px-4 sm:px-12 py-10 border-t border-white/5 bg-[#0D0E14] relative z-10">

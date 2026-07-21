@@ -68,3 +68,8 @@
 html {
   scroll-behavior: smooth;
 }
+
+/* Justify all body/description texts across the site */
+p, li, .text-slate-400, .text-slate-300, .text-gray-400, .text-gray-300 {
+  text-align: justify;
+}

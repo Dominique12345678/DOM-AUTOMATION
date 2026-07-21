@@ -191,11 +191,6 @@ export default function App() {
             transition={{ duration: 0.8, ease: "easeOut", delay: 0.15 }}
             className="lg:col-span-7 flex flex-col gap-6"
           >
-            <div className="inline-flex max-w-max items-center gap-2 px-3 py-1 bg-cyan-500/10 border border-cyan-500/20 rounded-full text-cyan-400 text-xs font-bold tracking-widest uppercase mb-2">
-              <Sparkles className="h-3 w-3 text-cyan-400 animate-pulse" />
-              <span>INNOVATION & ROBOTISATION INDUSTRIELLE</span>
-            </div>
-
             <h1 className="text-4xl sm:text-5xl lg:text-7xl font-extrabold text-white leading-[1.1] tracking-tight">
               L'intelligence intuitive<br/>pour vos <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-500 italic-none">processus</span>.
             </h1>

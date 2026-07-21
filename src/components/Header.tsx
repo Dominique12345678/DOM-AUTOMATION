@@ -4,7 +4,7 @@ import defaultLogo from "../assets/images/dom_automation_logo_1779783143322.png"
 
 export default function Header() {
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-white/[0.06] bg-black/80 backdrop-blur-xl shadow-lg shadow-black/40">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
         <div className="flex items-center gap-2 sm:gap-3">
@@ -29,10 +29,15 @@ export default function Header() {
 
         {/* Navigation */}
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
-          <a href="#solutions" className="hover:text-cyan-400 transition-colors">Nos Solutions</a>
-          <a href="#simulator" className="hover:text-cyan-400 transition-colors">Démonstrateur</a>
-          <a href="#chat-assistant" className="hover:text-cyan-400 transition-colors">Testez l'IA</a>
-          <a href="#devis" className="hover:text-cyan-400 transition-colors">Devis gratuit</a>
+          <a href="#solutions" className="hover:text-cyan-400 hover:shadow-[0_0_15px_rgba(34,211,238,0.2)] transition-all duration-300">Nos Solutions</a>
+          <a href="#simulator" className="hover:text-cyan-400 hover:shadow-[0_0_15px_rgba(34,211,238,0.2)] transition-all duration-300">Démonstrateur</a>
+          <button 
+            onClick={() => window.dispatchEvent(new CustomEvent('open-chat'))}
+            className="hover:text-cyan-400 hover:shadow-[0_0_15px_rgba(34,211,238,0.2)] transition-all duration-300 cursor-pointer bg-transparent border-none p-0 text-slate-300 font-medium text-sm text-left outline-none"
+          >
+            Testez l'IA
+          </button>
+          <a href="#devis" className="hover:text-cyan-400 hover:shadow-[0_0_15px_rgba(34,211,238,0.2)] transition-all duration-300">Devis gratuit</a>
         </nav>
 
         {/* Action CTAs */}

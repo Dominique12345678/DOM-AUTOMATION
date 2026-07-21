@@ -14,23 +14,12 @@ import CaseStudies from "./components/CaseStudies";
 import FaqSection from "./components/FaqSection";
 import ParticleBackground from "./components/ParticleBackground";
 import AiNetwork from "./components/AiNetwork";
-import { ChatMessage, ProjectAuditForm } from "./types";
+import ChatWidget from "./components/ChatWidget";
+import { ProjectAuditForm } from "./types";
 // @ts-ignore
 import defaultLogo from "./assets/images/dom_automation_logo_1779783143322.png";
 
 export default function App() {
-  // Chat State
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
-    {
-      role: "model",
-      content: "Bonjour ! Je suis **DomBot**, le consultant IA de **DOM AUTOMATION** basé à Lomé, Togo. Comment puis-je vous aider aujourd'hui ? Je peux répondre à vos questions sur les chatbots alimentés par IA, concevoir une automatisation de flux de travail (workflows) ou vous aider à estimer votre ROI.",
-      timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-    }
-  ]);
-  const [userInput, setUserInput] = useState("");
-  const [chatLoading, setChatLoading] = useState(false);
-  const chatEndRef = useRef<HTMLDivElement>(null);
-
   // Contact form state
   const [formData, setFormData] = useState<ProjectAuditForm>({
     company: "",
@@ -45,77 +34,6 @@ export default function App() {
   const [submitMethod, setSubmitMethod] = useState<string>("gmail_smtp");
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-
-  // Scroll to bottom of chat
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatMessages, chatLoading]);
-
-  // Send message to Gemini server API
-  const handleSendMessage = async (e?: FormEvent) => {
-    if (e) e.preventDefault();
-    if (!userInput.trim() || chatLoading) return;
-
-    const messageText = userInput;
-    setUserInput("");
-    setChatLoading(true);
-
-    // Save prompt in conversation history
-    const userMsg: ChatMessage = {
-      role: "user",
-      content: messageText,
-      timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-    };
-
-    setChatMessages(prev => [...prev, userMsg]);
-
-    try {
-      // Map frontend messages into history structure expected by backend
-      const history = chatMessages.map(msg => ({
-        role: msg.role === "user" ? "user" : "model",
-        content: msg.content
-      }));
-
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: messageText, history })
-      });
-
-      if (!res.ok) {
-        const text = await res.text().catch(() => "");
-        if (res.status === 404 || text.includes("NOT_FOUND") || text.includes("404")) {
-          throw new Error("SERVER_NOT_FOUND");
-        }
-        throw new Error(text || "Erreur de communication avec le serveur.");
-      }
-
-      const data = await res.json();
-      const modelMsg: ChatMessage = {
-        role: "model",
-        content: data.text || "Désolé, je n'ai pas pu générer de réponse.",
-        timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-      };
-      setChatMessages(prev => [...prev, modelMsg]);
-    } catch (err: any) {
-      console.error(err);
-      
-      let errorText = "Je rencontre actuellement une petite latence réseau. Pour avancer sur votre projet de chatbot ou de robotisation de processus, vous pouvez également me joindre directement par WhatsApp au **+228 91 69 69 23** ou m'envoyer un mail à **domautomation7@gmail.com** pour que nous planifiions un appel de diagnostic gratuit !";
-      
-      if (err.message === "SERVER_NOT_FOUND" || (err.message && err.message.includes("NOT_FOUND"))) {
-        errorText = "Bonjour ! Je suis **DomBot** 🤖.\n\nJe détecte un problème de configuration d'hébergement : l'API `/api/chat` n'est pas trouvée (**Erreur 404 NOT_FOUND**). Cela signifie que votre plateforme d'hébergement (comme Vercel, Netlify ou GitHub Pages) est configurée en mode site purement statique et n'exécute pas le serveur Node backend `server.ts`.\n\n🛠️ **Comment résoudre cela en 1 minute ?**\nNous venons de créer les fonctions serverless compatibles Vercel dans le dossier `/api` de votre projet ! Pour les activer :\n1. **Poussez ces modifications sur votre GitHub** (les fichiers `/api/chat.ts` et `/api/submit-audit.ts` ont été créés et validés par nos soins).\n2. **Vercel déploiera automatiquement** ces fonctions serverless et votre chatbot fonctionnera instantanément !\n\n📞 En attendant, n'hésitez pas à nous contacter directement sur WhatsApp au **+228 91 69 69 23** ou par email à **domautomation7@gmail.com** pour lancer votre diagnostic gratuit !";
-      }
-
-      const failoverMsg: ChatMessage = {
-        role: "model",
-        content: errorText,
-        timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-      };
-      setChatMessages(prev => [...prev, failoverMsg]);
-    } finally {
-      setChatLoading(false);
-    }
-  };
 
   // Submit contact form to Gmail via backend
   const handleContactSubmit = async (e: FormEvent) => {
@@ -163,14 +81,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0B10] text-slate-200 font-sans antialiased overflow-x-hidden relative">
+    <div className="min-h-screen bg-[#030303] text-slate-100 font-sans antialiased overflow-x-hidden relative">
       
       {/* Particle Background */}
       <ParticleBackground />
       
       {/* Dynamic Blurred Circles from "Sleek Interface" Theme */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-900/10 blur-[130px] rounded-full pointer-events-none" />
-      <div className="absolute top-[800px] left-0 w-[450px] h-[450px] bg-cyan-900/10 blur-[130px] rounded-full pointer-events-none" />
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-500/5 blur-[140px] rounded-full pointer-events-none" />
+      <div className="absolute top-[800px] left-0 w-[450px] h-[450px] bg-cyan-500/5 blur-[140px] rounded-full pointer-events-none" />
       
       {/* Global Navigation Header Component */}
       <Header />
@@ -525,162 +443,6 @@ export default function App() {
       <div id="simulator">
         <WorkflowSimulator />
       </div>
-
-      {/* Real-time Interactive Sandbox Console / Chatbot Trial (Client sandbox) */}
-      <section id="chat-assistant" className="py-20 bg-slate-900/40 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-mono font-bold tracking-widest text-cyan-400 uppercase bg-cyan-950/40 px-3 py-1 rounded-full border border-cyan-500/20">
-              INTERFACE PILOTE IA
-            </span>
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-4 mb-4">
-              Discutez avec notre Assistant Virtuel
-            </h2>
-            <p className="text-slate-400">
-              Testez en direct notre technologie d'assistant intelligent. Posez-lui vos questions sur l'automatisation, nos tarifs, notre expertise ou planifiez directement un devis.
-            </p>
-          </div>
-
-          {/* Sandbox Mock iPhone Desktop Console Wrapper */}
-          <div className="max-w-4xl mx-auto">
-            <div className="rounded-3xl border border-white/10 bg-slate-950/90 shadow-2xl relative overflow-hidden">
-              
-              {/* Header inside device */}
-              <div className="bg-slate-950 px-6 py-4 border-b border-slate-800/80 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-cyan-400 to-indigo-500 p-[1px]">
-                    <div className="flex h-full w-full items-center justify-center rounded-[9px] bg-slate-950">
-                      <Bot className="h-5 w-5 text-cyan-400" />
-                    </div>
-                    {/* Pulsing online badge */}
-                    <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-slate-950" />
-                  </div>
-                  <div>
-                    <h4 className="font-display font-medium text-sm text-white flex items-center gap-1.5">
-                      <span>DomBot</span>
-                      <span className="text-[10px] bg-cyan-400/10 text-cyan-400 px-1.5 py-0.2 rounded font-mono">Expert</span>
-                    </h4>
-                    <p className="text-[10px] sm:text-xs text-slate-500">
-                      Conseiller virtuel • DOM AUTOMATION
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4">
-                  {/* Action stats */}
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-mono text-slate-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Gemini 3.5 Flash Active
-                  </span>
-                  
-                  {/* Reset chat button */}
-                  <button
-                    onClick={() => {
-                      setChatMessages([
-                        {
-                          role: "model",
-                          content: "Chat réinitialisé. Posez-moi vos questions sur nos intégrations Make, nos chatbots IA interactifs ou notre agence à Lomé, Togo !",
-                          timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-                        }
-                      ]);
-                    }}
-                    className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-900 border border-slate-800 transition-all cursor-pointer"
-                    title="Réinitialiser"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Chat messages canvas container */}
-              <div className="h-[380px] overflow-y-auto px-6 py-6 space-y-4 bg-[#0B0D16]">
-                {chatMessages.map((msg, idx) => {
-                  const isModel = msg.role === "model";
-                  return (
-                    <motion.div
-                      key={idx}
-                      initial={{ opacity: 0, y: 15 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.35, ease: "easeOut" }}
-                      className={`flex ${isModel ? "justify-start" : "justify-end"}`}
-                    >
-                      <div className={`max-w-[85%] rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
-                        isModel 
-                          ? "bg-slate-900/60 text-slate-300 border border-slate-800/80 rounded-tl-none" 
-                          : "bg-cyan-500 text-slate-950 font-medium rounded-tr-none"
-                      }`}>
-                        {/* Process simple markdown like bolding */}
-                        <p className="whitespace-pre-line">
-                          {msg.content.split("**").map((part, i) => 
-                            i % 2 === 1 ? <strong key={i} className={isModel ? "text-cyan-400" : "font-extrabold"}>{part}</strong> : part
-                          )}
-                        </p>
-                        <div className={`text-[9px] font-mono mt-2 text-right ${
-                          isModel ? "text-slate-500" : "text-slate-900/70"
-                        }`}>
-                          {msg.timestamp}
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-
-                {/* Loader when model thinks */}
-                {chatLoading && (
-                  <div className="flex justify-start">
-                    <div className="bg-slate-900/60 rounded-2xl rounded-tl-none p-4 text-xs text-slate-400 border border-slate-800/80 flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 text-cyan-400 animate-spin" />
-                      <span>DomBot étudie votre requête...</span>
-                    </div>
-                  </div>
-                )}
-                <div ref={chatEndRef} />
-              </div>
-
-              {/* Input section form */}
-              <form onSubmit={handleSendMessage} className="bg-slate-950/70 border-t border-slate-800/80 p-4 flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Posez votre question (ex: Combien coûte un chatbot ? Comment intégrer Make ?)"
-                  value={userInput}
-                  onChange={(e) => setUserInput(e.target.value)}
-                  disabled={chatLoading}
-                  className="flex-1 bg-[#0A0B10] border border-slate-800/80 focus:border-cyan-500 text-xs sm:text-sm text-white placeholder-slate-500 rounded-xl px-4 py-3 outline-none focus:ring-1 focus:ring-cyan-500/20 transition-all"
-                />
-                
-                <button
-                  type="submit"
-                  disabled={!userInput.trim() || chatLoading}
-                  className="px-4 bg-cyan-500 hover:bg-cyan-600 disabled:bg-slate-800 text-slate-950 disabled:text-slate-500 rounded-xl font-bold flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <Send className="h-4 w-4" />
-                </button>
-              </form>
-            </div>
-
-            {/* Suggested prompts buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-2 mt-4 text-xs">
-              <span className="text-slate-500 font-mono">Suggestions:</span>
-              {[
-                "Quel est le coût moyen ?",
-                "Faites-vous des chatbots WhatsApp ?",
-                "Quels outils automatisez-vous ?",
-                "Êtes-vous situé à Lomé ?"
-              ].map((suggestion, sIdx) => (
-                <button
-                  key={sIdx}
-                  onClick={() => {
-                    setUserInput(suggestion);
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition-all duration-250 cursor-pointer hover:scale-[1.03] active:scale-[0.97] hover:border-cyan-500/20"
-                >
-                  {suggestion}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Premium Methodology 5-step timeline */}
       <Timeline />
@@ -1038,6 +800,9 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Floating high-end chatbot widget */}
+      <ChatWidget />
     </div>
   );
 }

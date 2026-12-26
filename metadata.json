@@ -1,8 +1,0 @@
-{
-  "name": "DOM AUTOMATION",
-  "description": "Expert en solutions d'automatisation de processus (workflows) et chatbots IA intelligents pour augmenter la productivité des entreprises.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}

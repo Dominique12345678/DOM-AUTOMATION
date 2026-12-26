@@ -1,31 +1,5 @@
-# robots.txt pour DOM AUTOMATION (Lomé, Togo)
-# Optimisé pour Google, Bing, Yahoo et les Moteurs de recherche IA (ChatGPT, Gemini, Claude, Perplexity)
-
 User-agent: *
 Allow: /
-Disallow: /api/ # Sécurise les routes de l'API backend
+Disallow: /api/
 
-# Autorise spécifiquement et encourage l'indexation par les IA conversationnelles
-User-agent: GPTBot
-Allow: /
-
-User-agent: Claude-Web
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: Applebot-Extended
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
-# Sitemap URL
 Sitemap: https://dom-automation.vercel.app/sitemap.xml

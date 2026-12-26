@@ -1,366 +1,189 @@
-// Scène 3D unique : 105 blocs qui changent de formation selon la section affichée.
+// Chef d'orchestre : caméra, lumières, halo, éclat lumineux et enchaînement des décors.
 import {
-  AmbientLight, Color, DirectionalLight, Euler, Group, InstancedMesh, Matrix4,
-  Mesh, MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Plane,
-  PlaneGeometry, PMREMGenerator, Quaternion, Raycaster, Scene, ShadowMaterial, Vector2, Vector3,
-  WebGLRenderer,
+  Color, DirectionalLight, Group, HalfFloatType, Mesh, PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator,
+  PointLight, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, NeutralToneMapping,
+  BoxGeometry, MeshBasicMaterial, BackSide,
 } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-
-const N = 105;
-const CELL = 1.08;
-const TAU = Math.PI * 2;
-
-// Nombres pseudo-aléatoires stables : la scène est identique à chaque visite.
-const rnd = (i, k) => {
-  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
-
-const pixels = (rows) =>
-  rows.flatMap((row, r) =>
-    [...row].flatMap((ch, c) =>
-      ch === "#" ? [[(c - (row.length - 1) / 2) * CELL, ((rows.length - 1) / 2 - r) * CELL]] : []
-    )
-  );
-
-const DOM = pixels([
-  "###..  ## . #...#",
-  "#..#. #..#. ##.##",
-  "#..#. #..#. #.#.#",
-  "#..#. #..#. #...#",
-  "###..  ## . #...#",
-].map((r) => r.replaceAll(" ", ".")));
-
-const QUESTION = pixels([
-  "..######..",
-  "..######..",
-  "##......##",
-  "##......##",
-  "........##",
-  "........##",
-  "....####..",
-  "....####..",
-  "....##....",
-  "....##....",
-  "..........",
-  "..........",
-  "....##....",
-  "....##....",
-]);
-
-const BUBBLE = pixels([
-  ".#########.",
-  "###########",
-  "###########",
-  "###########",
-  "###########",
-  "###########",
-  ".#########.",
-  ".##........",
-  ".#.........",
-]);
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { createParticles } from "./particles.js";
+import { logoPoints, makeBrain, makeGears, makeHelix, makeLogo, makeOrbits, makePortals, makeTubes } from "./actors.js";
 
 export const params = { step: -1, freed: 60 };
 
-// Chaque formation remplit `o` : position, rotation, échelle et couleur (0 principale, 1 accent, 2 claire).
+// w/h : encombrement ; at/fit : place à l'écran ; tilt : inclinaison ; spin : rotation continue ; halo : lumière du fond.
 const FORMS = {
-  dom: {
-    w: 17, h: 6, at: [0, 0.165], fit: [0.8, 0.4], tilt: [0.12, -0.16],
-    f(i, t, o) {
-      const p = DOM[i % DOM.length];
-      const layer = Math.floor(i / DOM.length);
-      if (!p) return void (o.s = 0);
-      o.x = p[0];
-      o.y = p[1] + Math.sin(t * 1.1 + p[0] * 0.5) * 0.07;
-      o.z = (1 - layer) * CELL;
-      const letter = p[0] < -3.2 ? 0 : p[0] < 2.6 ? 1 : 2;
-      o.c = letter === 1 ? 1 : layer === 0 && letter === 2 ? 2 : 0;
-      if (letter === 2) o.c = 2;
-    },
-  },
-  chaos: {
-    w: 11, h: 10, at: [0.24, 0], fit: [0.46, 0.84], tilt: [0, 0],
-    f(i, t, o) {
-      o.x = (rnd(i, 1) - 0.5) * 11 + Math.sin(t * 0.3 + i) * 0.5;
-      o.y = (rnd(i, 2) - 0.5) * 10 + Math.cos(t * 0.26 + i * 2) * 0.5;
-      o.z = (rnd(i, 3) - 0.5) * 5;
-      o.rx = rnd(i, 4) * TAU + t * (rnd(i, 5) - 0.5) * 0.9;
-      o.ry = rnd(i, 6) * TAU + t * (rnd(i, 7) - 0.5) * 0.9;
-      o.s = 0.55 + rnd(i, 8) * 0.55;
-      o.c = i % 3;
-    },
-  },
-  // Convoyeur : les blocs entrent de travers à gauche et ressortent alignés à droite.
-  loop: {
-    w: 11, h: 9, at: [0.24, 0], fit: [0.46, 0.8], tilt: [-0.85, 0.28],
-    f(i, t, o) {
-      const k = i % 35;
-      const lane = Math.floor(i / 35) - 1;
-      const a = (k / 35) * TAU - t * 0.28;
-      const mess = Math.max(0, -Math.cos(a) - 0.1);
-      const r = 4.6 + lane * 0.86 + (rnd(i, 1) - 0.5) * mess * 1.6;
-      o.x = Math.cos(a) * r;
-      o.y = Math.sin(a) * r;
-      o.z = rnd(i, 2) * mess * 2.6;
-      o.rx = (rnd(i, 3) - 0.5) * 4 * mess;
-      o.ry = (rnd(i, 4) - 0.5) * 4 * mess;
-      o.rz = a;
-      o.s = 0.72;
-      o.c = k % 7 === 0 ? 1 : lane === 0 ? 2 : 0;
-    },
-  },
-  bubble: {
-    w: 12, h: 10, at: [-0.24, 0], fit: [0.44, 0.72], tilt: [0.08, 0.34],
-    f(i, t, o) {
-      const p = BUBBLE[i];
-      if (p) {
-        o.x = p[0];
-        o.y = p[1];
-        o.c = 0;
-        return;
-      }
-      const d = i - BUBBLE.length;
-      if (d > 2) return void (o.s = 0);
-      o.x = (d - 1) * 2.7;
-      o.y = CELL + Math.max(0, Math.sin(t * 3 - d * 0.7)) * 0.7;
-      o.z = 1.5;
-      o.s = 1.5;
-      o.c = 1;
-    },
-  },
-  network: {
-    w: 12, h: 11, at: [0.24, 0], fit: [0.46, 0.84], tilt: [0.3, 0],
-    f(i, t, o) {
-      const spin = t * 0.12;
-      if (i < 27) {
-        o.x = ((i % 3) - 1) * CELL;
-        o.y = ((Math.floor(i / 3) % 3) - 1) * CELL;
-        o.z = (Math.floor(i / 9) - 1) * CELL;
-        o.c = 1;
-        return;
-      }
-      const sat = i < 75 ? Math.floor((i - 27) / 8) : Math.floor((i - 75) / 5);
-      const a = (sat / 6) * TAU + spin;
-      const X = Math.cos(a) * 4.7, Y = Math.sin(a) * 4.7, Z = (sat % 2 ? 1 : -1) * 1.3;
-      if (i < 75) {
-        const j = (i - 27) % 8;
-        o.x = X + ((j & 1) - 0.5) * CELL;
-        o.y = Y + (((j >> 1) & 1) - 0.5) * CELL;
-        o.z = Z + ((j >> 2) - 0.5) * CELL;
-        o.c = sat % 2 ? 2 : 0;
-      } else {
-        const u = 0.34 + ((((i - 75) % 5) / 5 + t * 0.12) % 1) * 0.42;
-        o.x = X * u; o.y = Y * u; o.z = Z * u;
-        o.s = 0.3;
-        o.c = 2;
-      }
-    },
-  },
-  // Relevé de terrain : une ligne de lecture balaie la carte et fait ressortir les blocs.
-  map: {
-    w: 16, h: 9, at: [-0.22, 0], fit: [0.42, 0.76], tilt: [-0.95, 0.12],
-    f(i, t, o) {
-      const x = (i % 15) - 7, y = Math.floor(i / 15) - 3;
-      const scan = ((t * 1.8) % 19) - 9.5;
-      const near = Math.max(0, 1 - Math.abs(x - scan) / 1.6);
-      o.x = x * 0.92;
-      o.y = y * 1.25;
-      o.z = rnd(i, 1) * 1.1 + near * 1.7;
-      o.s = 0.86;
-      o.c = near > 0.35 ? 1 : rnd(i, 2) > 0.72 ? 2 : 0;
-    },
-  },
-  stations: {
-    w: 15, h: 9, at: [0.24, 0], fit: [0.46, 0.7], tilt: [0.16, -0.22],
-    f(i, t, o) {
-      if (i >= 90) return void (o.s = 0);
-      const st = Math.floor(i / 18), j = i % 18;
-      const on = st === params.step;
-      o.x = (st - 2) * 2.75 + ((j % 3) - 1) * 1.02;
-      o.y = (st % 2 ? 1.9 : -1.9) + ((Math.floor(j / 3) % 3) - 1) * 1.02;
-      o.z = Math.floor(j / 9) * CELL + (on ? 2 + Math.sin(t * 6) * 0.15 : 0);
-      o.c = on ? 1 : st < params.step ? 0 : 2;
-    },
-  },
-  // 100 blocs = le temps passé aujourd'hui. Les blocs libérés passent sur la pile de droite.
-  piles: {
-    w: 14, h: 11, at: [-0.24, 0], fit: [0.44, 0.74], tilt: [0.14, 0.24],
-    f(i, t, o) {
-      if (i >= 100) return void (o.s = 0);
-      const freed = i >= 100 - params.freed;
-      const k = freed ? 99 - i : i;
-      o.x = (freed ? 3.7 : -3.7) + ((k % 5) - 2) * CELL;
-      o.y = Math.floor(k / 10) * CELL - 4.9;
-      o.z = (Math.floor(k / 5) % 2) * -CELL;
-      o.c = freed ? 1 : 0;
-    },
-  },
-  stairs: {
-    w: 9, h: 7, at: [0.24, 0], fit: [0.42, 0.7], tilt: [0.32, -0.62],
-    f(i, t, o) {
-      const q = i % 15, depth = Math.floor(i / 15);
-      const st = Math.floor((Math.sqrt(8 * q + 1) - 1) / 2);
-      const lvl = q - (st * (st + 1)) / 2;
-      o.x = (st - 2) * CELL;
-      o.y = (lvl - 2) * CELL;
-      o.z = (depth - 3) * CELL;
-      const lit = Math.floor(t * 0.9) % 5 === st;
-      o.c = lvl === st ? (lit ? 1 : 2) : 0;
-    },
-  },
-  question: {
-    w: 11, h: 15, at: [-0.24, 0], fit: [0.4, 0.74], tilt: [0.06, 0.4],
-    f(i, t, o) {
-      const layer = Math.floor(i / QUESTION.length);
-      const p = QUESTION[i % QUESTION.length];
-      if (layer > 1) return void (o.s = 0);
-      o.x = p[0];
-      o.y = p[1];
-      o.z = (0.5 - layer) * CELL;
-      o.c = p[1] < -5 ? 1 : 0;
-      if (o.c) o.y += Math.max(0, Math.sin(t * 2.4)) * 0.5;
-    },
-  },
-  envelope: {
-    w: 14, h: 9, at: [0.24, 0.02], fit: [0.42, 0.6], tilt: [0.14, -0.36],
-    f(i, t, o) {
-      if (i >= 104) return void (o.s = 0);
-      const x = (i % 13) - 6, r = Math.floor(i / 13);
-      const flap = r === Math.round((6 - Math.abs(x)) * 0.8);
-      o.x = x * CELL;
-      o.y = (3.5 - r) * CELL;
-      o.z = flap ? 0.75 : 0;
-      o.c = flap ? 1 : 0;
-    },
-  },
+  dom:      { w: 8,  h: 6.4,  at: [0.23, 0.02],  fit: [0.5, 0.74],  tilt: [0.02, -0.3], actors: ["logo"], halo: "#0b4fd8" },
+  chaos:    { w: 11, h: 10,   at: [0.24, 0],     fit: [0.5, 0.9],   tilt: [0.1, 0.2],   actors: ["logo"], explode: 1, halo: "#7a2a08" },
+  loop:     { w: 11, h: 9.5,  at: [0.24, 0],     fit: [0.5, 0.86],  tilt: [-0.35, -0.5], actors: ["gears"], halo: "#0a56c9" },
+  bubble:   { w: 9,  h: 7,    at: [-0.24, 0],    fit: [0.46, 0.8],  tilt: [0.12, 0],    spin: 0.16, actors: ["brain"], halo: "#0785b8" },
+  network:  { w: 12, h: 9.5,  at: [0.24, 0],     fit: [0.5, 0.86],  tilt: [0.1, -0.1],  actors: ["logo", "orbits"], logo: 0.55, halo: "#0a3cb0" },
+  map:      { w: 15, h: 9,    at: [-0.2, -0.05], fit: [0.62, 0.8],  tilt: [0.5, 0.3],   actors: [], halo: "#0a6bb8" },
+  stations: { w: 14, h: 8,    at: [0.25, 0],     fit: [0.48, 0.8],  tilt: [0.22, -0.85], actors: ["portals"], halo: "#0b46c4" },
+  piles:    { w: 9.5, h: 9.6, at: [-0.24, 0],    fit: [0.42, 0.8],  tilt: [0.14, 0.22], actors: ["tubes"], halo: "#8a3206" },
+  stairs:   { w: 6,  h: 9.6,  at: [0.24, 0],     fit: [0.42, 0.86], tilt: [0.1, 0],     spin: 0.4, lean: -0.32, actors: ["helix"], halo: "#0a4fd0" },
+  question: { w: 8,  h: 9,    at: [-0.25, 0],    fit: [0.4, 0.78],  tilt: [0.04, 0.35], actors: [], halo: "#077ba8" },
+  envelope: { w: 8,  h: 6.4,  at: [0.24, 0.02],  fit: [0.44, 0.66], tilt: [0.02, -0.34], actors: ["logo"], halo: "#0b5ae0" },
 };
 
-const PALETTES = {
-  sun: ["#0b5a41", "#e5391f", "#fffdf2"],
-  forest: ["#ffc629", "#e5391f", "#fffdf2"],
-  paper: ["#0b5a41", "#e5391f", "#ffc629"],
-};
+/** Petit studio de lumière pour les reflets du métal. */
+function studio(renderer) {
+  const s = new Scene(), box = new BoxGeometry();
+  const add = (color, k, p, sc) => {
+    const m = new Mesh(box, new MeshBasicMaterial({ color: new Color(color).multiplyScalar(k), side: BackSide }));
+    m.position.set(...p); m.scale.set(...sc); s.add(m);
+  };
+  add("#06123a", 1, [0, 0, 0], [40, 40, 40]);
+  const lamp = (color, k, p, sc) => { add(color, k, p, sc); s.children.at(-1).material.side = 0; };
+  lamp("#e8f6ff", 5, [0, 12, 4], [14, 0.5, 6]);
+  lamp("#19d3ff", 4, [13, 2, 3], [0.5, 9, 7]);
+  lamp("#ff7a0a", 4, [-12, -5, 6], [0.5, 5, 8]);
+  lamp("#2c6bff", 5, [-10, 6, -8], [8, 6, 0.5]);
+  lamp("#ffffff", 3, [3, 3, 14], [5, 1.2, 0.5]);
+  const g = new PMREMGenerator(renderer), t = g.fromScene(s, 0.02).texture;
+  g.dispose();
+  return t;
+}
 
 export function createScene(canvas, { reduced = false } = {}) {
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+  const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.toneMapping = NeutralToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
-  // [définition maximale, ombres]
-  const LEVELS = [[1.75, true], [1, true], [1, false], [0.7, false], [0.5, false]];
-  let level = 0;
+  renderer.toneMappingExposure = 1.05;
+
+  // Qualité : [définition, lissage, éclat, part des particules]
+  const LEVELS = [[1.5, 4, true, 1], [1, 4, true, 1], [1, 0, true, 0.7], [0.8, 0, true, 0.5], [0.75, 0, false, 0.4]];
+  let small = innerWidth < 860;
+  let level = small ? 1 : 0;
 
   const scene = new Scene();
-  const pmrem = new PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
-  pmrem.dispose();
-
-  const camera = new PerspectiveCamera(30, 1, 0.1, 60);
+  scene.environment = studio(renderer);
+  scene.environmentIntensity = 0.95;
+  const camera = new PerspectiveCamera(32, 1, 0.1, 80);
   camera.position.z = 18;
 
-  scene.add(new AmbientLight("#ffffff", 0.5));
-  const sun = new DirectionalLight("#fff6df", 2.3);
-  sun.position.set(-2.5, 4.5, 13);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 8, bottom: -8, near: 1, far: 30 });
-  sun.shadow.radius = 5;
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.03;
-  scene.add(sun);
+  const key = new DirectionalLight("#dff3ff", 1.5);
+  key.position.set(-4, 7, 9);
+  const rim = new DirectionalLight("#ff8a2a", 1.6);
+  rim.position.set(7, -5, -3);
+  const torch = new PointLight("#6fe6ff", 0, 14, 1.4); // suit la souris
+  scene.add(key, rim, torch);
 
-  const wall = new Mesh(new PlaneGeometry(60, 40), new ShadowMaterial({ color: "#06281d", opacity: 0.17 }));
-  wall.position.z = -2.6;
-  wall.receiveShadow = true;
-  scene.add(wall);
-
-  const group = new Group();
-  scene.add(group);
-  const mesh = new InstancedMesh(
-    new RoundedBoxGeometry(1, 1, 1, 2, 0.13),
-    new MeshStandardMaterial({ roughness: 0.42, metalness: 0 }),
-    N
-  );
-  mesh.castShadow = mesh.receiveShadow = true;
-  mesh.frustumCulled = false;
-  group.add(mesh);
-
-  const blocks = Array.from({ length: N }, (_, i) => ({
-    p: new Vector3((rnd(i, 1) - 0.5) * 24, 10 + rnd(i, 2) * 16, (rnd(i, 3) - 0.5) * 8),
-    v: new Vector3(),
-    q: new Quaternion().setFromEuler(new Euler(rnd(i, 4) * 6, rnd(i, 5) * 6, 0)),
-    s: 0.6,
-    col: new Color(PALETTES.sun[0]),
-    k: 20 + rnd(i, 9) * 34,
+  // Fond : halo coloré derrière l'objet, étoiles et grain contre les bandes de couleur
+  const back = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+    depthTest: false, depthWrite: false,
+    uniforms: { uC: { value: new Color(FORMS.dom.halo) }, uP: { value: new Vector2() }, uA: { value: 1 }, uT: { value: 0 } },
+    vertexShader: "varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy, 1., 1.); }",
+    fragmentShader: `varying vec2 v; uniform vec3 uC; uniform vec2 uP; uniform float uA, uT;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        vec2 d = (v - uP) * vec2(uA, 1.);
+        float r = length(d), a = atan(d.y, d.x);
+        float rays = .8 + .2 * sin(a * 5. + uT * .12) * sin(a * 3. - uT * .09);
+        vec3 c = vec3(.0012, .0045, .021) + uC * (exp(-r * r * 2.6) * .42 + exp(-r * 1.9) * .13 * rays);
+        vec2 g = v * vec2(uA, 1.) * 34., id = floor(g);
+        float st = step(.965, h(id)) * smoothstep(.09, 0., length(fract(g) - .5 - (vec2(h(id + 3.), h(id + 7.)) - .5) * .7));
+        c += st * (.35 + .35 * sin(uT * 1.4 + h(id + 1.) * 30.)) * vec3(.5, .8, 1.);
+        gl_FragColor = vec4(c + (h(v * 900. + uT) - .5) * .0016, 1.);
+      }`,
   }));
-  mesh.instanceColor = null;
-  blocks.forEach((b, i) => mesh.setColorAt(i, b.col));
+  back.renderOrder = -10;
+  back.frustumCulled = false;
+  scene.add(back);
 
-  let form = FORMS.dom;
-  let colors = PALETTES.sun.map((c) => new Color(c));
-  let small = false;
-  let viewW = 1, viewH = 1;
+  const stage = new Group(), turn = new Group();
+  stage.add(turn);
+  scene.add(stage);
+  const actors = { logo: makeLogo(), gears: makeGears(), brain: makeBrain(), orbits: makeOrbits(), portals: makePortals(), tubes: makeTubes(), helix: makeHelix() };
+  for (const a of Object.values(actors)) turn.add(a.group);
+  const COUNT = small ? 14000 : 26000;
+  const dust = createParticles(COUNT, logoPoints(), () => params.freed);
+  turn.add(dust.points);
+
+  const composer = new EffectComposer(renderer, new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: LEVELS[level][1] }));
+  const bloom = new UnrealBloomPass(new Vector2(4, 4), 0.62, 0.65, 0.62);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
+  let form = FORMS.dom, name = "dom", viewW = 1, viewH = 1, sizeBase = 1;
   const goal = { pos: new Vector3(), s: 1 };
-
   function place() {
-    const at = small ? [0, -0.05] : form.at;
-    const fit = small ? [0.76, 0.72] : form.fit;
+    const at = small ? [0, 0] : form.at, fit = small ? [0.86, 0.8] : form.fit;
     goal.pos.set(at[0] * viewW, at[1] * viewH, 0);
     goal.s = Math.min((viewW * fit[0]) / form.w, (viewH * fit[1]) / form.h);
   }
-
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    small = window.innerWidth < 860;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LEVELS[level][0]));
+    small = innerWidth < 860;
+    const ratio = Math.min(devicePixelRatio || 1, LEVELS[level][0]);
+    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
+    composer.setPixelRatio(ratio);
+    composer.setSize(w, h);
+    bloom.setSize((w * ratio) / 2, (h * ratio) / 2);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    viewH = 2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360);
+    viewH = 2 * 18 * Math.tan((32 * Math.PI) / 360);
     viewW = viewH * camera.aspect;
+    sizeBase = h * ratio * 0.115;
+    back.material.uniforms.uA.value = camera.aspect;
     place();
   }
   function setLevel(n) {
     level = n;
-    sun.castShadow = wall.visible = LEVELS[n][1];
     canvas.dataset.level = n;
+    for (const t of [composer.renderTarget1, composer.renderTarget2]) { t.samples = LEVELS[n][1]; t.dispose(); }
+    bloom.enabled = LEVELS[n][2];
+    dust.points.geometry.setDrawRange(0, Math.floor(COUNT * LEVELS[n][3]));
     resize();
   }
+  setLevel(level);
   new ResizeObserver(resize).observe(canvas);
-  resize();
-  group.position.copy(goal.pos);
-  group.scale.setScalar(goal.s);
+  stage.position.copy(goal.pos);
+  stage.scale.setScalar(goal.s);
+  renderer.compile(scene, camera); // évite les à-coups au premier passage
 
-  // Le pointeur écarte les blocs, un clic les fait sauter.
-  const ndc = new Vector2(), ray = new Raycaster(), plane = new Plane(new Vector3(0, 0, 1), 0);
-  const hit = new Vector3(), local = new Vector3();
-  let pointer = false, burst = 0;
+  const ndc = new Vector2(), ray = new Raycaster(), plane = new Plane(new Vector3(0, 0, 1), 0), hit = new Vector3(), local = new Vector3();
+  let pointer = false;
+  const aim = (e) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
+    pointer = Math.abs(ndc.y) <= 1;
+  };
+  const project = () => {
+    ray.setFromCamera(ndc, camera);
+    ray.ray.intersectPlane(plane, hit);
+    turn.worldToLocal(local.copy(hit));
+  };
   if (!reduced) {
-    window.addEventListener("pointermove", (e) => {
-      const r = canvas.getBoundingClientRect();
-      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      pointer = Math.abs(ndc.y) <= 1;
+    addEventListener("pointermove", aim, { passive: true });
+    addEventListener("pointerdown", (e) => {
+      aim(e);
+      if (!pointer) return;
+      project();
+      dust.u.uShock.value.set(local.x, local.y, 0);
     }, { passive: true });
-    window.addEventListener("pointerdown", () => (burst = 1), { passive: true });
-    window.addEventListener("pointerup", (e) => e.pointerType !== "mouse" && (pointer = false), { passive: true });
+    addEventListener("pointerup", (e) => e.pointerType !== "mouse" && (pointer = false), { passive: true });
     document.documentElement.addEventListener("pointerleave", () => (pointer = false));
   }
 
-  const o = {}, e = new Euler(), q = new Quaternion(), m = new Matrix4(), sv = new Vector3(), dir = new Vector3();
-  let last = performance.now(), time = 0, elapsed = 0, frames = 0;
+  const env = { explode: 0, step: -1 };
+  let last = performance.now(), time = 0, frames = 0, elapsed = 0, warp = 0, progress = 0, eased = 0, spin = 0, speed = 0;
+  let lastY = scrollY, mixTime = reduced ? 0.01 : 3.2, shownFreed = params.freed, logoScale = 1, mx = 0, my = 0;
+  const haloGoal = new Color(FORMS.dom.halo);
+  actors.logo.on = true;
 
   function tick(now) {
     requestAnimationFrame(tick);
     const raw = (now - last) / 1000;
     last = now;
-    const dt = Math.min(raw, 1 / 30);
+    const dt = Math.min(raw, 1 / 20);
     if (!reduced) time += dt;
 
-    // Appareil lent : on baisse la qualité par paliers jusqu'à retrouver un mouvement fluide.
+    // Appareil lent : on baisse la qualité par paliers.
     if (raw < 0.5 && level < LEVELS.length - 1) {
       elapsed += raw;
       if (++frames === 40) {
@@ -369,70 +192,84 @@ export function createScene(canvas, { reduced = false } = {}) {
       }
     }
 
-    const ease = reduced ? 1 : 1 - Math.exp(-dt * 4);
-    group.position.lerp(goal.pos, ease);
-    group.scale.setScalar(group.scale.x + (goal.s - group.scale.x) * ease);
-    wall.position.z = -3 * group.scale.x; // l'ombre reste proche des blocs, même en petit
-    const px = pointer ? ndc.x : 0, py = pointer ? ndc.y : 0;
-    group.rotation.x += (form.tilt[0] - py * 0.1 - group.rotation.x) * ease;
-    group.rotation.y += (form.tilt[1] + px * 0.16 + Math.sin(time * 0.4) * 0.07 - group.rotation.y) * ease;
-    group.updateMatrixWorld();
+    if (name === "piles" && shownFreed !== params.freed && dust.u.uMix.value > 0.25) {
+      shownFreed = params.freed;
+      dust.go("piles", { swirl: 0.12 });
+      mixTime = 0.9;
+    }
+
+    const e = reduced ? 1 : 1 - Math.exp(-dt * 3.4);
+    dust.u.uMix.value = Math.min(1, dust.u.uMix.value + dt / mixTime);
+    dust.u.uTime.value = time;
+    dust.u.uShock.value.z += dt * 0.95;
+    const v = Math.max(-1, Math.min(1, ((scrollY - lastY) / Math.max(dt, 0.008)) / 3200));
+    lastY = scrollY;
+    speed += ((reduced ? 0 : v) - speed) * (1 - Math.exp(-dt * 7));
+    dust.u.uSpeed.value = speed;
+    dust.u.uSide.value += ((small ? 0 : Math.sign(form.at[0])) - dust.u.uSide.value) * (1 - Math.exp(-dt * 3));
+
+    stage.position.lerp(goal.pos, e);
+    stage.scale.setScalar(stage.scale.x + (goal.s - stage.scale.x) * e);
+    mx += ((pointer ? ndc.x : 0) - mx) * e;
+    my += ((pointer ? ndc.y : 0) - my) * e;
+    eased += ((reduced ? 0 : progress) - eased) * e;
+
+    // La scène tourne avec le défilement, puis avec la souris.
+    if (form.spin) spin += form.spin * dt;
+    else spin += (Math.round(spin / (Math.PI * 2)) * Math.PI * 2 - spin) * e;
+    stage.rotation.x += (form.tilt[0] - my * 0.16 + speed * 0.25 - stage.rotation.x) * e;
+    stage.rotation.y += (form.tilt[1] + mx * 0.3 + eased * 0.7 + Math.sin(time * 0.35) * 0.09 - stage.rotation.y) * e;
+    stage.rotation.z += ((form.lean || 0) - stage.rotation.z) * e;
+    turn.rotation.y = spin;
+
+    // Bond de caméra à chaque changement de décor
+    warp *= Math.exp(-dt * 2.6);
+    camera.fov = 32 + warp * 20;
+    camera.position.set(mx * 0.5, my * 0.3, 18 - warp * 3.5);
+    camera.rotation.z = warp * 0.05;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    stage.updateMatrixWorld();
 
     if (pointer) {
-      ray.setFromCamera(ndc, camera);
-      ray.ray.intersectPlane(plane, hit);
-      local.copy(hit);
-      group.worldToLocal(local);
+      project();
+      dust.u.uMouse.value.copy(local);
+      torch.position.set(hit.x, hit.y, 3.2);
+    } else dust.u.uMouse.value.set(99, 99, 0);
+    torch.intensity += ((pointer ? 38 : 0) - torch.intensity) * e;
+
+    env.explode = form.explode || 0;
+    env.step = params.step;
+    logoScale += ((form.logo || 1) - logoScale) * e;
+    actors.logo.group.scale.setScalar(logoScale);
+    for (const a of Object.values(actors)) {
+      a.tick(reduced ? 9 : dt, time, env);
     }
 
-    for (let i = 0; i < N; i++) {
-      const b = blocks[i];
-      o.x = o.y = o.z = o.rx = o.ry = o.rz = o.c = 0;
-      o.s = 1;
-      form.f(i, time, o);
-
-      if (reduced) {
-        b.p.set(o.x, o.y, o.z);
-        b.s = o.s;
-      } else {
-        const damp = 2 * Math.sqrt(b.k) * 0.72;
-        b.v.x += ((o.x - b.p.x) * b.k - b.v.x * damp) * dt;
-        b.v.y += ((o.y - b.p.y) * b.k - b.v.y * damp) * dt;
-        b.v.z += ((o.z - b.p.z) * b.k - b.v.z * damp) * dt;
-        if (pointer) {
-          dir.set(b.p.x - local.x, b.p.y - local.y, 0);
-          const d = dir.length();
-          const reach = burst ? 5 : 2.2;
-          if (d < reach) {
-            const push = (1 - d / reach) * (burst ? 26 : 95 * dt);
-            dir.multiplyScalar(push / (d || 1));
-            b.v.x += dir.x;
-            b.v.y += dir.y;
-            b.v.z += push * 0.9;
-          }
-        }
-        b.p.addScaledVector(b.v, dt);
-        b.s += (o.s - b.s) * ease;
-      }
-      // Les blocs rapides basculent un peu, puis se remettent droits.
-      e.set(o.rx - b.v.y * 0.05, o.ry + b.v.x * 0.05, o.rz);
-      b.q.slerp(q.setFromEuler(e), reduced ? 1 : 1 - Math.exp(-dt * 7));
-      b.col.lerp(colors[o.c], ease);
-      mesh.setMatrixAt(i, m.compose(b.p, b.q, sv.setScalar(Math.max(b.s, 0.0001))));
-      mesh.setColorAt(i, b.col);
-    }
-    burst = 0;
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor.needsUpdate = true;
-    renderer.render(scene, camera);
+    dust.u.uSize.value = sizeBase * (1 + warp * 0.8);
+    const b = back.material.uniforms;
+    b.uC.value.lerp(haloGoal, e);
+    b.uT.value = time;
+    hit.copy(stage.position).project(camera);
+    b.uP.value.set(hit.x, hit.y);
+    bloom.strength = 0.5 + warp * 0.9;
+    composer.render(dt);
   }
   requestAnimationFrame(tick);
 
   return {
-    set(name, theme) {
-      form = FORMS[name] || FORMS.dom;
-      colors = PALETTES[theme].map((c) => new Color(c));
+    set(next) {
+      if (!FORMS[next] || next === name) return;
+      name = next;
+      form = FORMS[next];
+      haloGoal.set(form.halo);
+      for (const [k, a] of Object.entries(actors)) a.on = form.actors.includes(k);
+      shownFreed = params.freed;
+      dust.go(next);
+      mixTime = reduced ? 0.01 : 1.9;
+      if (!reduced) warp = 1;
       place();
     },
+    progress(p) { progress = p; },
   };
 }

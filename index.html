@@ -6,8 +6,9 @@
     <title>DOM AUTOMATION | Automatisation et assistants IA à Lomé, Togo</title>
     <meta name="description" content="DOM AUTOMATION automatise les tâches répétitives des entreprises au Togo et en Afrique de l'Ouest : factures, relances, rapports, assistants IA sur WhatsApp. Diagnostic gratuit." />
     <link rel="canonical" href="https://dom-automation.vercel.app/" />
-    <meta name="theme-color" content="#ffc629" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#020b24" />
+    <link rel="icon" href="/icon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icon.png" />
     <meta name="google-site-verification" content="google1d8498b22536e731" />
     <meta name="msvalidate.01" content="5FC9C47EF414731DFA6314FBE3CC4191" />
     <meta property="og:type" content="website" />
@@ -27,6 +28,7 @@
         "name": "DOM AUTOMATION",
         "url": "https://dom-automation.vercel.app/",
         "image": "https://dom-automation.vercel.app/og-image.jpg",
+        "logo": "https://dom-automation.vercel.app/icon.png",
         "telephone": "+22891696923",
         "email": "domautomation7@gmail.com",
         "description": "Agence d'automatisation de tâches et d'assistants IA à Lomé, Togo.",
@@ -36,13 +38,13 @@
     </script>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body data-theme="sun">
+  <body>
     <a class="skip" href="#contenu">Aller au contenu</a>
     <canvas id="scene" aria-hidden="true"></canvas>
 
     <header class="top">
       <a class="brand" href="#accueil" aria-label="DOM AUTOMATION, accueil">
-        <svg viewBox="0 0 44 44" aria-hidden="true"><g fill="currentColor"><rect x="1" y="1" width="9" height="9" rx="2"/><rect x="12" y="1" width="9" height="9" rx="2"/><rect x="1" y="12" width="9" height="9" rx="2"/><rect x="1" y="23" width="9" height="9" rx="2"/><rect x="23" y="12" width="9" height="9" rx="2"/><rect x="23" y="23" width="9" height="9" rx="2"/><rect x="1" y="34" width="9" height="9" rx="2"/><rect x="12" y="34" width="9" height="9" rx="2"/></g><rect x="32" y="1" width="9" height="9" rx="2" fill="#e5391f" transform="rotate(14 36.500 5.500)"/></svg>
+        <img src="/logo-small.webp" alt="" width="170" height="140" />
         <span>DOM AUTOMATION</span>
       </a>
       <button class="burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
@@ -57,7 +59,7 @@
     </header>
 
     <main id="contenu">
-      <section id="accueil" class="sec hero" data-form="dom" data-theme="sun">
+      <section id="accueil" class="sec hero" data-form="dom">
         <div class="body">
           <h1>Vos tâches répétitives se font toutes seules</h1>
           <div>
@@ -67,7 +69,7 @@
         </div>
       </section>
 
-      <section class="sec" data-form="chaos" data-theme="paper">
+      <section class="sec" data-form="chaos">
         <div class="body">
           <h2>Aujourd'hui, tout passe par vos mains</h2>
           <p class="lead">Une commande arrive sur WhatsApp. Quelqu'un la recopie dans un tableau, prépare la facture, l'envoie, puis pense à relancer. Ou oublie.</p>
@@ -79,7 +81,7 @@
         </div>
       </section>
 
-      <section id="services" class="sec" data-form="loop" data-theme="forest">
+      <section id="services" class="sec" data-form="loop">
         <div class="body">
           <h2>L'automatisation remet tout en ordre</h2>
           <p class="lead">Un événement déclenche une suite d'actions : la commande est enregistrée, la facture part, la relance est programmée.</p>
@@ -92,7 +94,7 @@
         </div>
       </section>
 
-      <section class="sec right" data-form="bubble" data-theme="sun">
+      <section class="sec right" data-form="bubble">
         <div class="body">
           <h2>Un assistant IA répond à vos clients</h2>
           <p class="lead">Il connaît vos produits, vos horaires et vos règles. Il répond à toute heure, prend les rendez-vous et vous passe la main quand la question est délicate.</p>
@@ -105,7 +107,7 @@
         </div>
       </section>
 
-      <section class="sec" data-form="network" data-theme="paper">
+      <section class="sec" data-form="network">
         <div class="body">
           <h2>Vos outils parlent enfin entre eux</h2>
           <p class="lead">Boutique, CRM, comptabilité, stock : une information saisie une fois est à jour partout. Nous relions tout logiciel qui propose une API ou un webhook.</p>
@@ -113,7 +115,7 @@
         </div>
       </section>
 
-      <section class="sec right" data-form="map" data-theme="forest">
+      <section class="sec right" data-form="map">
         <div class="body">
           <h2>On commence par regarder où part votre temps</h2>
           <p class="lead">En 30 minutes, nous passons en revue vos tâches et repérons celles qui méritent d'être automatisées. Vous repartez avec une liste de priorités, même si vous vous arrêtez là.</p>
@@ -121,20 +123,20 @@
         </div>
       </section>
 
-      <section id="exemples" class="sec" data-form="stations" data-theme="paper">
+      <section id="exemples" class="sec" data-form="stations">
         <div class="body">
           <h2>Regardez un flux travailler</h2>
-          <p>Trois exemples types. Choisissez-en un, puis suivez les blocs.</p>
+          <p>Trois exemples types. Choisissez-en un, puis suivez la comète de portail en portail.</p>
           <div class="tabs" role="group" aria-label="Exemples de flux"></div>
           <ol class="flow" aria-live="polite"></ol>
           <p class="actions"><button class="btn" type="button" id="play">Lancer le flux</button></p>
         </div>
       </section>
 
-      <section id="simulateur" class="sec right" data-form="piles" data-theme="sun">
+      <section id="simulateur" class="sec right" data-form="piles">
         <div class="body">
           <h2>Combien de temps <span class="nb">pouvez-vous</span> récupérer ?</h2>
-          <p>Les 100 blocs sont votre temps actuel. Les rouges sont ceux que vous libérez.</p>
+          <p>À gauche, le temps encore pris par ces tâches. À droite, en orange, celui que vous libérez.</p>
           <form id="roi" class="roi">
             <label>Part automatisable <output></output><input name="share" type="range" min="10" max="90" step="5" value="60" /></label>
             <label>Personnes concernées <output></output><input name="people" type="range" min="1" max="30" value="3" /></label>
@@ -147,7 +149,7 @@
         </div>
       </section>
 
-      <section id="methode" class="sec" data-form="stairs" data-theme="forest">
+      <section id="methode" class="sec" data-form="stairs">
         <div class="body">
           <h2>De l'idée au flux en service</h2>
           <ol class="steps">
@@ -160,7 +162,7 @@
         </div>
       </section>
 
-      <section id="questions" class="sec right" data-form="question" data-theme="paper">
+      <section id="questions" class="sec right" data-form="question">
         <div class="body">
           <h2>Questions fréquentes</h2>
           <details open><summary>Combien ça coûte ?</summary><p>Le prix dépend du nombre d'outils à relier et de la complexité du travail. Le diagnostic est gratuit et le devis arrive avant tout engagement.</p></details>
@@ -171,7 +173,7 @@
         </div>
       </section>
 
-      <section id="contact" class="sec last" data-form="envelope" data-theme="sun">
+      <section id="contact" class="sec last" data-form="envelope">
         <div class="body">
           <h2>Parlez-nous de la tâche qui vous pèse</h2>
           <form id="audit" class="form" novalidate>

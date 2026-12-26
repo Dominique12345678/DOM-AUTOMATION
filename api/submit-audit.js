@@ -25,7 +25,7 @@ export function buildMail(body, { from, to }) {
     replyTo: email, // Pas de copie au visiteur : le formulaire ne peut pas servir à envoyer du spam.
     subject: `Nouvelle demande de diagnostic : ${company}`,
     text: rows.map(([k, v]) => `${k} : ${v}`).join("\n"),
-    html: `<div style="font-family:Arial,sans-serif;max-width:600px;color:#0a2e22"><h1 style="font-size:20px;background:#ffc629;padding:20px;margin:0">Nouvelle demande de diagnostic</h1><table style="width:100%;border-collapse:collapse">${rows
+    html: `<div style="font-family:Arial,sans-serif;max-width:600px;color:#020b24"><h1 style="font-size:20px;background:#03256e;color:#ffffff;padding:20px;margin:0">Nouvelle demande de diagnostic</h1><table style="width:100%;border-collapse:collapse">${rows
       .map(([k, v]) => `<tr><td style="padding:12px 20px;vertical-align:top;font-weight:bold;width:32%">${k}</td><td style="padding:12px 20px;white-space:pre-wrap">${escapeHtml(v)}</td></tr>`)
       .join("")}</table></div>`,
   };

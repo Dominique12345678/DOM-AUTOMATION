@@ -13,14 +13,16 @@ import("./scene.js")
     scene = mod.createScene($("#scene"), { reduced });
     apply();
   })
-  .catch((e) => console.warn("3D indisponible :", e.message));
+  .catch((e) => {
+    console.warn("3D indisponible :", e.message);
+    document.body.classList.add("flat"); // le logo en image remplace la scène
+  });
 
 /* La section au centre de l'écran choisit les couleurs et la formation des blocs. */
 const sections = $$("[data-form]");
 let current = sections[0];
 function apply() {
-  document.body.dataset.theme = current.dataset.theme;
-  scene?.set(current.dataset.form, current.dataset.theme);
+  scene?.set(current.dataset.form);
 }
 function onScroll() {
   document.body.classList.toggle("at-top", scrollY < innerHeight * 0.5);
@@ -30,6 +32,8 @@ function onScroll() {
     current = next;
     apply();
   }
+  const box = current.getBoundingClientRect();
+  scene?.progress(Math.max(-0.5, Math.min(0.5, (line - box.top) / box.height - 0.5)));
 }
 addEventListener("scroll", onScroll, { passive: true });
 addEventListener("resize", onScroll);

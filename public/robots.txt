@@ -1,3 +1,4 @@
+# Moteurs de recherche et assistants IA (ChatGPT, Claude, Perplexity, Gemini, Copilot) : bienvenue.
 User-agent: *
 Allow: /
 Disallow: /api/

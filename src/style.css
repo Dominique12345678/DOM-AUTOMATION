@@ -55,6 +55,13 @@ main { position: relative; z-index: 1; pointer-events: none; }
 
 .plain li { padding: .8rem 0; border-top: 1px solid var(--line); }
 .tools { font-weight: 600; }
+.crumb { font-size: .95rem; }
+.body h3 { font-size: 1.15rem; margin-bottom: .2rem; }
+.body .answer { padding-left: 1.1rem; border-left: 4px solid var(--btn); font-size: 1.15rem; }
+.blocks { display: grid; gap: 1.1rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 30rem; text-align: left; }
+th, td { padding: .7rem .8rem .7rem 0; border-top: 1px solid var(--line); vertical-align: top; }
 .note { font-size: .92rem; }
 .steps { counter-reset: s; }
 .steps li { counter-increment: s; position: relative; padding: .85rem 0 .85rem 3rem; border-top: 1px solid var(--line); }
